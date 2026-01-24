@@ -1,0 +1,27 @@
+ const type= req.query.$type
+    const typeId = req.query.typeId
+
+    if(type==='lead'){
+        
+        const checkLead = await Lead.findbyId(typeId)
+
+        if(!checkLead){
+            return res.status('not fount')
+        }
+    }
+
+    else if(type==='property'){
+        const checkProperty = await Property.findbyId(typeId)
+
+        if(!property){
+            return res.status('not fount')
+        }
+    }
+
+    else if(type==='support'){
+
+    }
+
+    else{
+
+    }
