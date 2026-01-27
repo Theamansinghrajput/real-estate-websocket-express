@@ -1,66 +1,76 @@
 const mongoose = require('mongoose');
+const { Schema } = mongoose;
 
-const ticketSchema = new mongoose.Schema({
-  ticketId: {
-    type: String,
-    unique: true,
-    required: true,
-    default: () => `TKT-${Math.floor(1000 + Math.random() * 9000)}` 
+/**
+ * DEFINE THE SCHEMA
+ */
+const ticketSchema = new Schema(
+  {
+    ticketId: {
+      type: String,
+      unique: true,
+      required: true,
+      // Generates TKT-1000 to TKT-9999
+      default: () => `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
+    },
+    raisedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    // Polymorphic Relationship Logic
+    relatedModel: {
+      type: String,
+      required: true,
+      default: 'other',
+      enum: ['Property', 'Lead', 'other'],
+    },
+    propertyId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Property',
+    },
+    leadId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Lead',
+    },
+    subject: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    category: {
+      type: String,
+      required: true,
+    },
+    description: {
+      type: String,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ['pending', 'open', 'resolved', 'closed'],
+      default: 'pending',
+    },
+    priority: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'urgent'],
+      default: 'medium',
+    },
+    adminNotes: {
+      type: String,
+    },
   },
+  { 
+    timestamps: true // Automatically adds createdAt and updatedAt
+  }
+);
 
-  // THE REPORTER: Can be a Buyer or a Vendor
-  raisedBy: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User', 
-    required: true 
-  },
-  userRole: { 
-    type: String, 
-    enum: ['buyer', 'vendor'], 
-    required: true 
-  },
+/**
+ * INDEXING & MODEL EXPORT
+ */
+// Indexing for faster dashboard queries
+ticketSchema.index({ ticketId: 1, status: 1 });
 
-  // THE TARGET: Who is the complaint against? (Optional)
-  targetUser: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User' 
-  },
+const Ticket = mongoose.models.Ticket || mongoose.model('Ticket', ticketSchema);
 
-  // THE CONTEXT: Is this about a specific Property or a specific Lead?
-  relatedModel: { 
-    type: String, 
-    required: true, 
-    enum: ['Lead', 'Property'] 
-  },
-  relatedId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    required: true, 
-    refPath: 'relatedModel' 
-  },
-
-  // CONTENT
-  subject: { type: String, required: true, trim: true },
-  issueCategory: { 
-    type: String, 
-    required: true 
-    // Examples: 'unresponsive_vendor', 'invalid_lead', 'pricing_mismatch'
-  },
-  description: { type: String, required: true },
-  attachments: [{ type: String }], // URLs for screenshots
-
-  // ADMIN CONTROLS
-  status: { 
-    type: String, 
-    enum: ['pending', 'in-progress', 'resolved', 'closed'], 
-    default: 'pending' 
-  },
-  priority: { 
-    type: String, 
-    enum: ['low', 'medium', 'high', 'urgent'], 
-    default: 'medium' 
-  },
-  adminNotes: { type: String } // Internal notes only admin can see
-  
-}, { timestamps: true });
-
-const Ticket = mongoose.model('Ticket', ticketSchema);
+module.exports = Ticket;
